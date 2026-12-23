@@ -14,7 +14,7 @@ if (LINUX && !/KDE/i.test(process.env.XDG_CURRENT_DESKTOP || '') && !app.command
 // The keyring files Casement's encryption key under this name.
 app.setName('Casement');
 
-if (process.argv.includes('--casement-selftest')) selfTest();
+if (option('selftest')) selfTest(option('selftest'));
 else if (process.argv.includes('--casement-setup')) setup('install');
 else if (process.argv.includes('--casement-uninstall')) setup('uninstall');
 else if (!movedToRealFolder()) require('./host').start({ run: option('run'), show: option('show'), add: option('add'), restore: option('restore') });
@@ -42,15 +42,10 @@ function movedToRealFolder() {
 }
 
 // Checks that a new engine can open a window with our preload script and run a page.
-function selfTest() {
-  const os = require('node:os');
-  const fs = require('node:fs');
+// The caller deletes the profile folder: Windows would not let this process do it.
+function selfTest(profile) {
   const path = require('node:path');
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'casement-selftest-'));
-  const finish = (code) => {
-    fs.rmSync(profile, { recursive: true, force: true });
-    app.exit(code);
-  };
+  const finish = (code) => app.exit(code);
   app.setPath('userData', profile);
   app.whenReady().then(async () => {
     const window = new BrowserWindow({

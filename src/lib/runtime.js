@@ -105,7 +105,7 @@ async function download(url, file, onProgress) {
 
 // Runs the new engine before anything depends on it: first as plain Node, then,
 // when a display is available, by opening a hidden window with this program's code.
-async function selfTest(dir) {
+async function selfTest(dir, profile) {
   const engine = engineIn(dir);
   const { stdout } = await run(engine, ['-p', 'JSON.stringify(process.versions)'], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
@@ -116,7 +116,7 @@ async function selfTest(dir) {
     const env = { ...process.env };
     delete env.ELECTRON_RUN_AS_NODE;
     try {
-      await run(engine, [paths.code, '--casement-selftest'], { env, timeout: 45000 });
+      await run(engine, [paths.code, `--casement-selftest=${profile}`], { env, timeout: 45000 });
     } catch (error) {
       throw new Error(`The new engine did not start correctly (${error.killed ? 'timed out' : `exit code ${error.code}`}).`);
     }
@@ -156,6 +156,18 @@ async function unpack(zip, target) {
   return run(TAR, ['-xf', zip, '-C', target]);
 }
 
+// On Windows, files of a program that just ended can stay locked for a moment.
+async function moveWhenFree(from, to) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return fs.renameSync(from, to);
+    } catch (error) {
+      if (!WINDOWS || attempt === 20) throw error;
+      await new Promise((resolve) => { setTimeout(resolve, 250); });
+    }
+  }
+}
+
 async function install(version, onProgress = () => {}) {
   if (!VERSION.test(version)) throw new Error(`Not a version number: ${version}`);
   if (freeSpace(paths.root) < 700e6) throw new Error('The update needs 700 MB of free disk space.');
@@ -172,15 +184,15 @@ async function install(version, onProgress = () => {}) {
     const staged = path.join(work, 'engine');
     await unpack(zip, staged);
     if (MAC) require('./shortcuts').brandEngine(staged);
-    const versions = await selfTest(staged);
+    const versions = await selfTest(staged, path.join(work, 'profile'));
     writeJson(path.join(staged, 'casement-runtime.json'), {
       chrome: versions.chrome, node: versions.node, installedAt: Date.now(),
     });
     fs.mkdirSync(paths.runtimes, { recursive: true });
     fs.rmSync(target, { recursive: true, force: true });
-    fs.renameSync(staged, target);
+    await moveWhenFree(staged, target);
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
