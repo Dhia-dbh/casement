@@ -122,6 +122,8 @@ src/cli.js                 commands, and the background update
 src/console/               the console window
 src/wrapper/               one website: windows, links, permissions, login
 src/lib/                   shared logic, no Electron needed
+data/messaging.json        the apps that stay always on
+site/                      the web page: npm install, npm run dev
 ```
 
 There are no npm dependencies and no build step.

@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Copyright (C) 2026 Dhia Ben Hamouda. SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casement: your websites, as real apps</title>
+<meta name="description" content="Give any website its own window, icon and login. One browser engine runs them all and updates itself. Free and open source for Windows, Mac and Linux.">
+<meta name="theme-color" content="#1f6b59">
+<link rel="icon" type="image/svg+xml" href="./casement.svg">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header class="wall">
+  <nav aria-label="Main">
+    <a class="brand" href="#top"><img src="./casement.svg" width="30" height="30" alt="">Casement</a>
+    <a href="https://github.com/Dhia-dbh/casement">GitHub</a>
+  </nav>
+  <div class="hero" id="top">
+    <div>
+      <h1>Your websites, as real apps.</h1>
+      <p class="lead">Give WhatsApp, your mail or any other site its own window, icon and login. One engine runs them all, so your computer stays light.</p>
+      <p class="get"><a class="button" data-download href="https://github.com/Dhia-dbh/casement/releases/latest">Download free</a></p>
+      <p class="terms">No account. No app limit. No ads.</p>
+    </div>
+    <div class="stage" data-companion="large"></div>
+  </div>
+</header>
+
+<main>
+  <section class="engine" data-say="One engine. That is my whole trick.">
+    <h2>Three apps should not mean three browsers.</h2>
+    <p class="lead">Tools like nativefier pack a full browser into every app. Casement runs one and shares it.</p>
+    <div class="switcher" role="group" aria-label="Compare">
+      <button type="button" data-mode="many" aria-pressed="false">nativefier</button>
+      <button type="button" data-mode="one" aria-pressed="true">Casement</button>
+    </div>
+    <div class="house" data-house="one" aria-hidden="true">
+      <div class="room"><span>WhatsApp</span><i></i></div>
+      <div class="room"><span>Messenger</span><i></i></div>
+      <div class="room"><span>Monkeytype</span><i></i></div>
+      <div class="boiler">browser engine</div>
+    </div>
+    <table>
+      <caption>Three apps open, signed out, measured on Linux in December 2026. Pages use the same memory in both.</caption>
+      <thead><tr><td></td><th scope="col">nativefier 52</th><th scope="col">Casement</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Engine memory</th><td>340 MB</td><td>175 MB</td></tr>
+        <tr><th scope="row">Disk space</th><td>705 MB</td><td>276 MB</td></tr>
+        <tr><th scope="row">Browser engine</th><td>From 2023</td><td>Updates itself</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="does" data-say="I nap when you look away. Chats keep me up.">
+    <h2>Set it up once. Forget it is there.</h2>
+    <div class="pair">
+      <dl>
+        <div><dt>It sleeps when you are away</dt><dd>Apps you have not looked at for 5 minutes hand their memory back, and return when you do.</dd></div>
+        <div><dt>Messages still arrive</dt><dd>WhatsApp, Slack, Discord and other chat apps are recognised and stay on.</dd></div>
+        <div><dt>It keeps itself current</dt><dd>New engine versions are checked and tested before your apps use them. You can go back for 7 days.</dd></div>
+        <div><dt>You stay signed in</dt><dd>Every app has its own login. Import your passwords once and fill them in with a click.</dd></div>
+      </dl>
+      <figure><img src="../docs/apps.png" width="2240" height="1520" loading="lazy" alt="The Casement console, listing five apps with their memory, storage and an always-on switch"></figure>
+    </div>
+  </section>
+
+  <section class="wall last" data-say="Go on. Open me.">
+    <h2>Open the window.</h2>
+    <p class="lead">Free and open source, for good.</p>
+    <p class="get"><a class="button" data-download href="https://github.com/Dhia-dbh/casement/releases/latest">Download free</a></p>
+    <ul class="files" aria-label="All downloads"></ul>
+  </section>
+</main>
+
+<footer class="wall">
+  <p>Made by <a href="https://github.com/Dhia-dbh">Dhia Ben Hamouda</a>. <a href="https://github.com/Dhia-dbh/casement/blob/main/LICENSE">AGPL-3.0</a>, with credit required.</p>
+</footer>
+<aside class="dock" hidden>
+  <p role="status"></p>
+  <div data-companion="small"></div>
+</aside>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

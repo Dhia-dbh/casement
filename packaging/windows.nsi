@@ -12,14 +12,18 @@ SetCompressor /SOLID lzma
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Casement"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\current\electron.exe"
-!define MUI_FINISHPAGE_RUN_PARAMETERS '"$INSTDIR\app"'
+!define MUI_FINISHPAGE_RUN ""
+!define MUI_FINISHPAGE_RUN_FUNCTION OpenCasement
 !define MUI_FINISHPAGE_RUN_TEXT "Open Casement"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+Function OpenCasement
+  Exec '"$INSTDIR\current\electron.exe" "$INSTDIR\app"'
+FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}
