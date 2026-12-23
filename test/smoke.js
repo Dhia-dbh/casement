@@ -12,6 +12,25 @@ const { root, sleep, until, startConsole, startSite, stopAll } = require('./e2e/
 
 const step = (text) => console.log(`- ${text}`);
 
+// Windows may still be closing or scanning the engine that just quit. A Casement process
+// that stays behind would be a fault, so say what is running if the wait is too long.
+async function renameWhenFree(from, to) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      fs.renameSync(from, to);
+      if (Date.now() - start > 100) step(`(the engine was in use for ${Date.now() - start} ms after quitting)`);
+      return;
+    } catch (error) {
+      if (!WINDOWS || Date.now() - start > 30000) {
+        if (WINDOWS) console.error(spawnSync('tasklist', ['/fi', 'imagename eq electron.exe', '/v'], { encoding: 'utf8' }).stdout);
+        throw error;
+      }
+      await sleep(200);
+    }
+  }
+}
+
 async function main() {
   const site = await startSite();
   const program = startConsole();
@@ -62,7 +81,7 @@ async function main() {
   const current = path.join(root, 'current');
   const real = fs.realpathSync(current);
   const old = path.join(root, 'runtimes/1.0.0');
-  fs.renameSync(real, old);
+  await renameWhenFree(real, old);
   fs.unlinkSync(current);
   fs.symlinkSync(LINUX || MAC ? 'runtimes/1.0.0' : old, current, 'junction');
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
