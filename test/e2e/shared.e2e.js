@@ -108,6 +108,24 @@ test('an app set to sleep gives its memory back and wakes up where it was', asyn
   await program.quit();
 });
 
+test('an app fully covered by another window sleeps, and wakes when used again', async () => {
+  process.env.CASEMENT_SLEEP_AFTER = '300';
+  const program = startApp('two');
+  await program.page(at(two));
+  startApp('one');
+  await program.page(at(one));
+  delete process.env.CASEMENT_SLEEP_AFTER;
+  const main = await program.main();
+  const find = (site) => `electron.BrowserWindow.getAllWindows().find((w) => w.webContents.session.getStoragePath().includes('/apps/${site}/'))`;
+  await main.eval(`${find('two')}.setBounds({ x: 200, y: 200, width: 400, height: 300 }); const top = ${find('one')};
+    top.setBounds({ x: 0, y: 0, width: 1200, height: 800 }); top.moveTop(); top.focus(); 0`);
+  await until('the covered app to sleep', () => main.eval(`${find('two')}.webContents.isCrashed()`), 8000);
+  assert.equal(await main.eval(`${find('one')}.webContents.isCrashed()`), false, 'the visible app stays awake');
+  await main.eval(`const w = ${find('two')}; w.moveTop(); w.focus(); 0`);
+  await until('the page to be back', () => main.eval(`!${find('two')}.webContents.isCrashed()`));
+  await program.quit();
+});
+
 test('restarting moves the open apps to the new engine', async () => {
   const current = fs.readlinkSync(path.join(root, 'current'));
   execFileSync('cp', ['-al', path.join(root, current), path.join(root, 'runtimes/99.0.0')]);

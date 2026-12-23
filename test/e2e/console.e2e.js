@@ -110,6 +110,9 @@ test('keeps messaging apps on by default, and lets each switch be changed', asyn
   const hint = await page.eval(`getComputedStyle(document.querySelector('[aria-label="Update Ping"]'), '::after').content`);
   assert.equal(hint, '"Update"');
   await page.screenshot('console-list', 'dark');
+  await page.clickOn(`document.querySelector('[aria-label="Update Notes"]')`);
+  await until('the answer', async () => /Notes (is up to date|is updated to Chromium|was not updated)/.test(await text()), 20000);
+  assert.match(await text(), /Notes is up to date/);
   await page.eval(`Promise.all(['ping', 'notes'].map((id) => casement.call('remove', id)))`);
   await page.eval('reload()');
 });
