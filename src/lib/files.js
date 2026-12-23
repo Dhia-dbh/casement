@@ -30,7 +30,7 @@ async function diskUsage(target, skip = () => false) {
   } catch {
     return 0;
   }
-  let total = stat.blocks * 512;
+  let total = stat.blocks ? stat.blocks * 512 : stat.size; // Windows does not count blocks
   if (!stat.isDirectory()) return total;
   const names = await fs.promises.readdir(target).catch(() => []);
   for (const name of names) {

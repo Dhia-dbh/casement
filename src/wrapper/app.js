@@ -9,8 +9,11 @@ const paths = require('../lib/paths');
 const store = require('../lib/store');
 const desktop = require('../lib/desktop');
 const domains = require('../lib/domains');
+const { staysAwake } = require('../lib/messaging');
 const { Vault } = require('../lib/vault');
 const cipher = require('./cipher');
+const { WINDOWS, MAC, LINUX, engineIn } = require('../lib/platform');
+const { identity } = require('../lib/shortcuts');
 const permissions = require('./permissions');
 const { keepSignedIn, addImported } = require('./cookies');
 
@@ -30,6 +33,7 @@ const WEB_PREFERENCES = {
 // Windows and notifications created inside `work` belong to this app on the desktop.
 // The name is read at that moment, so it is put back right after.
 function withIdentity(desktopFile, work) {
+  if (!LINUX) return work();
   app.setDesktopName(desktopFile);
   try {
     return work();
@@ -70,6 +74,12 @@ class SiteApp {
       save: (answers) => { this.definition = store.update(this.id, { permissions: answers }); },
     });
     ses.setDisplayMediaRequestHandler((request, callback) => this.shareScreen(request, callback));
+    this.downloads = 0;
+    ses.removeAllListeners('will-download');
+    ses.on('will-download', (_event, item) => {
+      this.downloads += 1;
+      item.once('done', () => { this.downloads -= 1; });
+    });
     ses.cookies.removeAllListeners('changed');
     this.saveLogin = keepSignedIn(ses, () => this.definition.settings.staySignedIn);
   }
@@ -106,7 +116,17 @@ class SiteApp {
       webPreferences: { ...WEB_PREFERENCES, session: this.session },
     }));
     this.main = main;
-    main.setMenu(this.menu());
+    if (MAC) main.on('focus', () => Menu.setApplicationMenu(this.menu()));
+    else main.setMenu(this.menu());
+    if (WINDOWS) {
+      const id = identity(this.id);
+      main.setAppDetails({
+        appId: id,
+        appIconPath: path.join(files.dir, 'icon.ico'),
+        relaunchCommand: `"${engineIn(paths.current)}" "${paths.code}" --casement-run=${this.id}`,
+        relaunchDisplayName: definition.name,
+      });
+    }
     if (saved.maximized) main.maximize();
 
     main.on('close', (event) => {
@@ -119,15 +139,23 @@ class SiteApp {
     main.on('closed', () => this.closed());
     main.on('page-title-updated', (_event, title) => this.setBadge(Number(title.match(/^\((\d+)\+?\)/)?.[1] || 0)));
 
+    // If it cannot sleep yet, for example because music is playing, it tries again later.
     let nap;
     const away = () => {
       clearTimeout(nap);
-      nap = setTimeout(() => this.sleep(), SLEEP_AFTER);
+      nap = setTimeout(async () => {
+        if (!this.main.isDestroyed() && !await this.sleep()) away();
+      }, SLEEP_AFTER);
     };
     const back = () => {
       clearTimeout(nap);
       this.wake();
     };
+    main.on('closed', () => clearTimeout(nap));
+    main.webContents.ipc.on('page:hidden', (_event, hidden) => {
+      if (hidden && !main.isFocused()) away();
+      else if (!hidden) back();
+    });
     main.on('minimize', away).on('hide', away).on('restore', back).on('show', back).on('focus', back);
 
     // If the start page redirects to another site (a renamed product, for example),
@@ -150,13 +178,31 @@ class SiteApp {
     });
   }
 
-  // Ends the page's processes while nobody is looking at it. Only for apps set to do so.
+  // Ends the page's processes while nobody is looking at it, unless the app is set to
+  // stay on or is in the middle of something. Returns whether the app is asleep.
   // No other app is affected: processes are never shared between logins.
-  sleep() {
-    const contents = this.main.webContents;
-    if (!this.definition.settings.sleep || this.asleep || this.windows().length > 1 || contents.isCurrentlyAudible()) return;
+  async sleep() {
+    if (this.asleep) return true;
+    const { main } = this;
+    if (staysAwake(this.definition) || this.downloads || this.windows().length > 1 || main.webContents.isCurrentlyAudible()) return false;
+    if (await this.hasUnsavedWork() || main.isDestroyed() || main.isFocused()) return false;
     this.asleep = true;
     for (const pid of this.pids()) process.kill(pid, 'SIGKILL');
+    return true;
+  }
+
+  // Asks the page the way a browser does before closing it, and looks for text in forms.
+  async hasUnsavedWork() {
+    const { webContents } = this.main;
+    const answer = webContents.executeJavaScript(`(() => {
+      const leaving = document.createEvent('BeforeUnloadEvent');
+      leaving.initEvent('beforeunload', false, true);
+      window.dispatchEvent(leaving);
+      const typed = (f) => !['hidden', 'search', 'checkbox', 'radio'].includes(f.type) && f.value !== f.defaultValue && f.getClientRects().length > 0;
+      return leaving.defaultPrevented || Boolean(leaving.returnValue) || [...document.querySelectorAll('input, textarea')].some(typed);
+    })()`);
+    const late = new Promise((resolve) => { setTimeout(resolve, 3000, true); });
+    return Promise.race([answer.catch(() => false), late]);
   }
 
   wake() {
@@ -198,6 +244,7 @@ class SiteApp {
   setBadge(count) {
     if (count === (this.badge || 0)) return;
     this.badge = count;
+    if (!LINUX) return;
     execFile('gdbus', ['emit', '--session', '--object-path', '/app/casement', '--signal', 'com.canonical.Unity.LauncherEntry.Update',
       `application://${this.definition.desktopFile}`, `{'count': <int64 ${count}>, 'count-visible': <${count > 0}>}`], () => {});
   }
@@ -230,7 +277,7 @@ class SiteApp {
     contents.setWindowOpenHandler(({ url }) => {
       const blank = !url || url === 'about:blank' || url.startsWith('blob:');
       if (blank || this.inApp(url) || domains.isSignIn(url)) {
-        app.setDesktopName(this.definition.desktopFile); // until did-create-window
+        if (LINUX) app.setDesktopName(this.definition.desktopFile); // until did-create-window
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
@@ -245,8 +292,8 @@ class SiteApp {
       return { action: 'deny' };
     });
     contents.on('did-create-window', (window, { url }) => {
-      app.setDesktopName(desktop.CONSOLE_FILE);
-      window.setMenu(this.menu());
+      if (LINUX) app.setDesktopName(desktop.CONSOLE_FILE);
+      if (!MAC) window.setMenu(this.menu());
       window.webContents.signIn = domains.isSignIn(url);
       // Stay hidden until the page is known: links that lead outside close again at once.
       const reveal = () => { if (!window.isDestroyed()) window.show(); };
@@ -287,7 +334,7 @@ class SiteApp {
           { label: 'Open Page in Browser', click: page((c) => domains.isWeb(c.getURL()) && shell.openExternal(c.getURL())) },
           { type: 'separator' },
           { label: 'Manage in Casement', click: () => require('../console/main').open({ show: this.id }) },
-          { label: 'Quit', accelerator: 'Ctrl+Q', click: () => this.quit().catch(() => {}) },
+          { label: 'Quit', accelerator: 'CmdOrCtrl+Q', click: () => this.quit().catch(() => {}) },
         ],
       },
       { role: 'editMenu' },
@@ -299,10 +346,10 @@ class SiteApp {
           { role: 'reload' },
           { role: 'forceReload' },
           { type: 'separator' },
-          { label: 'Zoom In', accelerator: 'Ctrl+=', click: zoomBy(0.1) },
-          { label: 'Zoom In', accelerator: 'Ctrl+Plus', click: zoomBy(0.1), visible: false },
-          { label: 'Zoom Out', accelerator: 'Ctrl+-', click: zoomBy(-0.1) },
-          { label: 'Actual Size', accelerator: 'Ctrl+0', click: () => this.setZoom(1) },
+          { label: 'Zoom In', accelerator: 'CmdOrCtrl+=', click: zoomBy(0.1) },
+          { label: 'Zoom In', accelerator: 'CmdOrCtrl+Plus', click: zoomBy(0.1), visible: false },
+          { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: zoomBy(-0.1) },
+          { label: 'Actual Size', accelerator: 'CmdOrCtrl+0', click: () => this.setZoom(1) },
           { type: 'separator' },
           { role: 'togglefullscreen' },
           { role: 'toggleDevTools' },

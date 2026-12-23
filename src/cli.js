@@ -65,7 +65,7 @@ function uninstall(purge) {
   desktop.removeConsole();
   const link = path.join(paths.userBin, 'casement');
   if (fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() && fs.readlinkSync(link) === paths.launcher) fs.rmSync(link);
-  const program = ['app', 'bin', 'runtimes', 'current', 'downloads', 'engine-profile', 'running.json', 'update.lock', 'runtime.json', 'replaced-launchers'];
+  const program = ['app', 'bin', 'runtimes', 'current', 'downloads', 'engine-profile', 'messaging.json', 'running.json', 'update.lock', 'runtime.json', 'replaced-launchers'];
   const data = ['apps', 'vault.json', 'config.json'];
   for (const name of purge ? [...program, ...data] : program) fs.rmSync(path.join(paths.root, name), { recursive: true, force: true });
   if (purge) {

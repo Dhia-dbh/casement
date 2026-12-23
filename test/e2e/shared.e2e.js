@@ -27,7 +27,7 @@ before(async () => {
   const page = await program.page();
   await until('the console', () => page.eval('typeof casement === "object"'));
   await page.eval(`casement.call('create', { name: 'One', url: '${one.url}/' })`);
-  await page.eval(`casement.call('create', { name: 'Two', url: '${two.url}/', settings: { sleep: true } })`);
+  await page.eval(`casement.call('create', { name: 'Two', url: '${two.url}/' })`);
   await program.quit();
 });
 after(() => {
@@ -90,6 +90,14 @@ test('an app set to sleep gives its memory back and wakes up where it was', asyn
   const main = await program.main();
   const window = 'const w = electron.BrowserWindow.getAllWindows()[0];';
   const pid = await main.eval(`${window} w.webContents.getOSProcessId()`);
+  // Half-typed text would be lost, so the app must stay awake until it is gone.
+  const form = await program.page({ match: (url) => url.endsWith('/login') });
+  await form.eval("document.querySelector('input').value = 'half a message'; 0");
+  await main.eval(`${window} w.hide(); 0`);
+  await sleep(1500);
+  assert.equal(await main.eval(`${window} w.webContents.isCrashed()`), false, 'unsaved text keeps it awake');
+  await form.eval("document.querySelector('input').value = ''; 0");
+  await main.eval(`${window} w.show(); 0`);
   await main.eval(`${window} w.hide(); 0`);
   await until('the page process to end', () => main.eval(`${window} w.webContents.isCrashed()`));
   assert.equal(memory(pid), 0);

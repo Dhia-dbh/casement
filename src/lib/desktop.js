@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const paths = require('./paths');
 const { writeAtomic } = require('./files');
+const { LINUX } = require('./platform');
 
 const CONSOLE_FILE = 'app.casement.Console.desktop';
 
@@ -113,4 +114,19 @@ function writeConsole() {
 
 const removeConsole = () => removeOwn(path.join(paths.desktopEntries, CONSOLE_FILE));
 
-module.exports = { CONSOLE_FILE, appEntry, write, remove, writeConsole, removeConsole, refreshMenu };
+const launcherOf = (app) => path.join(paths.desktopEntries, app.desktopFile);
+
+if (LINUX) module.exports = { CONSOLE_FILE, appEntry, write, remove, writeConsole, removeConsole, refreshMenu, launcherOf };
+else {
+  const shortcuts = require('./shortcuts');
+  module.exports = {
+    CONSOLE_FILE,
+    appEntry,
+    write: shortcuts.write,
+    remove: shortcuts.remove,
+    writeConsole: shortcuts.writeConsole,
+    removeConsole: shortcuts.removeConsole,
+    refreshMenu() {},
+    launcherOf: shortcuts.placeOf,
+  };
+}

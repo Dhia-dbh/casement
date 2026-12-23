@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { readJson } = require('./files');
+const { LINUX } = require('./platform');
 
 const read = (file) => {
   try {
@@ -90,8 +91,20 @@ function find(key) {
   return found;
 }
 
+function isAlive(pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
 // Engine versions of this installation that a process is using right now.
 function enginesInUse(root) {
+  if (!LINUX) {
+    const running = host(root, path.join(root, 'running.json'));
+    return new Set(running ? [running.version] : []);
+  }
   const engines = path.join(root, 'runtimes') + path.sep;
   return new Set(find((program) => (program.startsWith(engines) ? path.basename(path.dirname(program)) : null)).keys());
 }
@@ -99,7 +112,8 @@ function enginesInUse(root) {
 // What the running Casement says about itself, or null if it is not running.
 function host(root, stateFile) {
   const state = readJson(stateFile);
+  if (!LINUX) return state && isAlive(state.pid) ? state : null;
   return state && programOf(state.pid).startsWith(path.join(root, 'runtimes') + path.sep) ? state : null;
 }
 
-module.exports = { find, memoryOf, enginesInUse, host };
+module.exports = { isAlive, find, memoryOf, enginesInUse, host };

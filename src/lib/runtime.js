@@ -9,12 +9,15 @@ const { promisify } = require('node:util');
 const paths = require('./paths');
 const { readJson, writeJson, freeSpace } = require('./files');
 const processes = require('./processes');
+const { WINDOWS, MAC, LINUX, engineIn } = require('./platform');
 
 const run = promisify(execFile);
 const REGISTRY = process.env.CASEMENT_NPM_REGISTRY || 'https://registry.npmjs.org';
 const MIRROR = process.env.CASEMENT_ELECTRON_MIRROR || 'https://github.com/electron/electron/releases/download';
 const DAY = 24 * 60 * 60 * 1000;
 const KEEP_PREVIOUS = 7 * DAY; // an engine takes about 280 MB
+// Windows has its own tar, which also reads zip files. Another one may come first in PATH.
+const TAR = WINDOWS ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/tar.exe') : 'tar';
 const VERSION = /^\d+\.\d+\.\d+$/;
 
 const state = () => readJson(paths.runtimeState, {});
@@ -65,7 +68,7 @@ async function expectedHash(version, file, work) {
   }
   const tgz = path.join(work, 'electron.tgz');
   fs.writeFileSync(tgz, tarball);
-  const { stdout } = await run('tar', ['-xzOf', tgz, 'package/checksums.json']);
+  const { stdout } = await run(TAR, ['-xzOf', tgz, 'package/checksums.json']);
   const hash = JSON.parse(stdout)[file];
   if (!/^[0-9a-f]{64}$/.test(hash || '')) throw new Error(`Electron ${version} has no build for this computer.`);
   return hash;
@@ -103,13 +106,13 @@ async function download(url, file, onProgress) {
 // Runs the new engine before anything depends on it: first as plain Node, then,
 // when a display is available, by opening a hidden window with this program's code.
 async function selfTest(dir) {
-  const engine = path.join(dir, 'electron');
+  const engine = engineIn(dir);
   const { stdout } = await run(engine, ['-p', 'JSON.stringify(process.versions)'], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     timeout: 30000,
   });
   const versions = JSON.parse(stdout);
-  if (process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
+  if (!LINUX || process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
     const env = { ...process.env };
     delete env.ELECTRON_RUN_AS_NODE;
     try {
@@ -122,7 +125,12 @@ async function selfTest(dir) {
 }
 
 function activate(version) {
-  if (!fs.existsSync(path.join(paths.runtimes, version, 'electron'))) throw new Error(`Engine ${version} is not installed.`);
+  if (!fs.existsSync(engineIn(path.join(paths.runtimes, version)))) throw new Error(`Engine ${version} is not installed.`);
+  if (WINDOWS) {
+    // A junction works without special rights, but cannot be replaced in one step.
+    if (fs.lstatSync(paths.current, { throwIfNoEntry: false })) fs.unlinkSync(paths.current);
+    return fs.symlinkSync(path.join(paths.runtimes, version), paths.current, 'junction');
+  }
   const link = `${paths.current}.${process.pid}`;
   fs.rmSync(link, { force: true });
   fs.symlinkSync(path.join('runtimes', version), link);
@@ -134,16 +142,25 @@ function prune(keep) {
   const inUse = processes.enginesInUse(paths.root);
   for (const { version } of installed()) {
     if (!keep.includes(version) && !inUse.has(version)) {
-      fs.rmSync(path.join(paths.runtimes, version), { recursive: true, force: true });
+      try {
+        fs.rmSync(path.join(paths.runtimes, version), { recursive: true, force: true });
+      } catch { /* Windows refuses while a program in it runs: the next update tries again */ }
     }
   }
+}
+
+async function unpack(zip, target) {
+  if (LINUX) return run('unzip', ['-q', zip, '-d', target]);
+  if (MAC) return run('/usr/bin/ditto', ['-x', '-k', zip, target]);
+  fs.mkdirSync(target, { recursive: true });
+  return run(TAR, ['-xf', zip, '-C', target]);
 }
 
 async function install(version, onProgress = () => {}) {
   if (!VERSION.test(version)) throw new Error(`Not a version number: ${version}`);
   if (freeSpace(paths.root) < 700e6) throw new Error('The update needs 700 MB of free disk space.');
   const target = path.join(paths.runtimes, version);
-  const file = `electron-v${version}-linux-${process.arch}.zip`;
+  const file = `electron-v${version}-${process.platform}-${process.arch}.zip`;
   fs.mkdirSync(paths.downloads, { recursive: true });
   const work = fs.mkdtempSync(path.join(paths.downloads, 'update-'));
   try {
@@ -153,7 +170,8 @@ async function install(version, onProgress = () => {}) {
     if (actual !== expected) throw new Error('The engine download failed verification and was deleted.');
     onProgress('testing', 1);
     const staged = path.join(work, 'engine');
-    await run('unzip', ['-q', zip, '-d', staged]);
+    await unpack(zip, staged);
+    if (MAC) require('./shortcuts').brandEngine(staged);
     const versions = await selfTest(staged);
     writeJson(path.join(staged, 'casement-runtime.json'), {
       chrome: versions.chrome, node: versions.node, installedAt: Date.now(),
@@ -191,6 +209,7 @@ function busy() {
   }
   try {
     process.kill(pid, 0);
+    if (!LINUX) return true;
     return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('cli.js');
   } catch {
     return false;
@@ -213,7 +232,7 @@ async function update({ auto = false, log = () => {} } = {}) {
       return { result: 'current', version: before };
     }
     if (auto && state().skipped === latest) return { result: 'skipped', version: latest };
-    if (!fs.existsSync(path.join(paths.runtimes, latest, 'electron'))) {
+    if (!fs.existsSync(engineIn(path.join(paths.runtimes, latest)))) {
       let shown = 0;
       await install(latest, (phase, progress) => {
         if (phase === 'downloading' && progress - shown < 0.01) return;
@@ -249,9 +268,10 @@ const due = () => Date.now() - (state().lastCheckedAt || 0) > DAY;
 
 // Updates run in their own process, so closing a window does not interrupt them.
 function startUpdate({ auto }) {
-  spawn(path.join(fs.realpathSync(paths.current), 'electron'), [path.join(paths.code, 'src/cli.js'), 'update', ...(auto ? ['--auto'] : [])], {
+  spawn(engineIn(fs.realpathSync(paths.current)), [path.join(paths.code, 'src/cli.js'), 'update', ...(auto ? ['--auto'] : [])], {
     detached: true,
     stdio: 'ignore',
+    windowsHide: true,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_USE_ENV_PROXY: '1', CASEMENT_HOME: paths.root },
   }).unref();
 }

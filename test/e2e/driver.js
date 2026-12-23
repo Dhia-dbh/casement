@@ -7,7 +7,8 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 
-const root = path.join(os.homedir(), '.local/share/casement');
+const { root } = require('../../src/lib/paths');
+const { engineIn } = require('../../src/lib/platform');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const started = new Set();
 
@@ -132,7 +133,7 @@ function start(command, args, env = {}) {
   };
 }
 
-const engine = () => path.join(fs.realpathSync(path.join(root, 'current')), 'electron');
+const engine = () => engineIn(fs.realpathSync(path.join(root, 'current')));
 const startConsole = (...args) => start(engine(), [path.join(root, 'app'), ...args], { CASEMENT_HOME: root });
 const startApp = (id) => start(engine(), [path.join(root, 'app'), `--casement-run=${id}`], { CASEMENT_HOME: root });
 

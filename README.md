@@ -1,6 +1,8 @@
-# Casement
+<h1><img src="assets/casement.png" width="40" alt=""> Casement</h1>
 
-Turn websites into Linux desktop apps, and manage all of them from one console.
+Turn websites into desktop apps for Linux, Windows and macOS, and manage all of them from one console. Free, open source, and without limits on how many apps you make.
+
+**[Download](https://github.com/Dhia-dbh/casement/releases/latest)**
 
 ![The console, listing five website apps with their status, memory, processor use and storage](docs/apps.png)
 
@@ -14,23 +16,42 @@ Casement does the same job as [nativefier](https://github.com/nativefier/nativef
 
 ## Install
 
+Pick the file for your computer from the [latest release](https://github.com/Dhia-dbh/casement/releases/latest). All installers work for the current user only and need no administrator rights.
+
+| System | Intel or AMD | ARM |
+|---|---|---|
+| Windows 10 or 11 | `windows-x64.exe` | `windows-arm64.exe` |
+| macOS | `mac-x64.dmg` | `mac-arm64.dmg` (Apple chips) |
+| Linux | `linux-x64.run` | `linux-arm64.run` |
+
+The files are not signed with a paid certificate, so your system asks before the first start:
+
+- **Windows:** choose *More info*, then *Run anyway*.
+- **macOS:** open *Install Casement* once, then allow it in *System Settings > Privacy & Security > Open Anyway*.
+- **Linux:** run `sh Casement-*.run` in a terminal. On Ubuntu 23.10 and later, follow the extra step it prints.
+
+32-bit systems are not supported, because Electron, the browser engine, is no longer made for them.
+
+On Linux you can also install from source. This needs `curl`, `tar`, `unzip` and `sha256sum`, but not Node.js or root:
+
 ```sh
 git clone https://github.com/Dhia-dbh/casement.git
 cd casement
 ./install.sh
 ```
 
-It needs `curl`, `tar`, `unzip` and `sha256sum`, but not Node.js or root. It downloads Electron, puts everything in `~/.local/share/casement`, and adds Casement to your applications menu. Run it again after changing the code to upgrade. Your apps and logins stay.
+Run a newer installer to upgrade Casement itself. Your apps and logins stay.
 
 ## What it does
 
 - **Apps.** Enter an address. Casement finds the name and icon, and creates the app and its applications menu entry. Each app has its own window, dock icon, unread badge, notifications and login.
 - **Console.** For every app: whether it runs, memory, processor use, disk use, engine version, dates, folder, launcher, permissions and settings. The memory of the shared engine is listed separately. Most changes apply to a running app at once.
-- **Updates.** Once a day, Casement looks for a new Electron release, verifies it, starts it in a hidden window as a test, and only then switches to it. Open apps move over when you press Restart in the console, or the next time Casement starts. You can go back to the previous engine for a week, after which it is deleted to free about 280 MB.
-- **Sleep.** An app can be set to free its page's memory after 5 minutes minimised or hidden. It loads again when you return. This is off by default and does not suit chat apps, because no messages arrive while it sleeps.
+- **Updates.** Once a day, Casement looks for a new Electron release, verifies it, starts it in a hidden window as a test, and only then switches to it. The update button next to each app does the same at once. Because the engine is shared, updating one app updates them all. Open apps move over when you press Restart, or the next time Casement starts. You can go back to the previous engine for a week, after which it is deleted to free about 280 MB.
+- **Sleep.** After 5 minutes minimised or fully covered, an app goes to sleep and gives its page's memory back. It loads again when you return. Apps that are playing sound, downloading, or holding text you have not sent stay awake.
+- **Always on.** Messaging apps never sleep, so messages keep arriving. Casement recognises them with [a list](data/messaging.json) that it refreshes from this repository once a day. A switch next to each app overrides it. To add an app to the list, open a pull request.
 - **Logins that stay.** Each app keeps its own profile. Cookies that a site would drop when the app closes are kept for 90 days. You can turn this off per app.
 - **Passwords.** Import a CSV from your browser or password manager. When you click a sign-in field, the app offers the logins saved for that site, and one click fills them in.
-- **nativefier import.** The console lists your nativefier apps. Import copies the login, takes over the launcher, and leaves the old app untouched until you move it to the Trash.
+- **nativefier import (Linux).** The console lists your nativefier apps. Import copies the login, takes over the launcher, and leaves the old app untouched until you move it to the Trash.
 
 ## Screenshots
 
@@ -46,7 +67,7 @@ It needs `curl`, `tar`, `unzip` and `sha256sum`, but not Node.js or root. It dow
 
 ![The browser engine page, with version, update settings and license notice](docs/engine.png)
 
-## Commands
+## Commands (Linux)
 
 ```
 casement                    open the console
@@ -60,10 +81,10 @@ casement uninstall --purge  remove Casement and all login data and passwords
 
 ## How passwords are protected
 
-- They are stored in `vault.json`, encrypted with a key from your system keyring (GNOME Keyring or KWallet). Without a keyring, Casement refuses to store them.
+- They are stored in `vault.json`, encrypted with a key from your system: GNOME Keyring or KWallet on Linux, the Keychain on macOS, and DPAPI on Windows. Without one, Casement refuses to store them.
 - A page is offered only the logins of its own site, over HTTPS. Sites are told apart with the Public Suffix List, so `alice.github.io` never sees logins of `bob.github.io`. A few sites that share accounts, such as Messenger and Facebook, are listed in `src/lib/domains.js`.
 - The page receives a login only after you click it.
-- As in any browser on Linux, another program running under your account can ask the keyring for the key.
+- As in any browser, another program running under your account can ask for the key.
 
 ## Memory
 
@@ -85,12 +106,16 @@ Run 2 has no comparable total, because WhatsApp had not finished loading in two 
 - Casement does not offer to save passwords you type.
 - No Widevine, so Netflix, Spotify and similar sites do not play protected media.
 - Google sometimes refuses sign-in from browsers other than its own.
-- Ubuntu 23.10 and later restrict the sandbox that Chromium needs. If apps do not start there, add an AppArmor profile for `~/.local/share/casement/runtimes/*/electron`. Do not disable the sandbox.
+- Casement updates its browser engine by itself, but not its own code. For that, install the newer release.
+- On macOS, all apps share Casement's Dock icon while they run. Separate icons for open apps, unread badges and nativefier import are only available on Linux. Windows has separate taskbar icons.
+- The Windows and macOS versions are new. Each release is installed and started on real Windows and macOS machines, but the full test suite runs only on Linux.
+- After an engine update, macOS may ask once for permission to use the Keychain again.
 
 ## Code
 
 ```
-install.sh, bin/casement   installer and launcher
+install.sh, bin/casement   Linux installer and launcher
+packaging/                 downloadable installers for all systems
 src/main.js                entry point: starts the host, or the engine self-test
 src/host.js                the one process behind the console and all apps
 src/cli.js                 commands, and the background update
@@ -107,6 +132,7 @@ test/e2e/run.sh console                 # real engine on a virtual display
 test/e2e/run.sh app
 test/e2e/run.sh shared                  # several apps in one process
 test/e2e/run.sh sites                   # real websites
+node test/smoke.js                      # an installed copy, on any system. Changes it!
 LEGACY_BUILD=~/Applications/nativefier/Name-linux-x64 test/e2e/run.sh legacy
 ```
 

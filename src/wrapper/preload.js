@@ -163,3 +163,9 @@ addEventListener('DOMContentLoaded', () => setTimeout(() => {
 ipcRenderer.on('logins:insert', (_event, login) => {
   if (lastField?.isConnected) fill(lastField, login);
 });
+
+// Lets Casement put a page to sleep once nobody can see it. A window that is
+// minimised, or completely covered by others, counts as hidden.
+if (window === window.top) {
+  document.addEventListener('visibilitychange', () => ipcRenderer.send('page:hidden', document.hidden));
+}

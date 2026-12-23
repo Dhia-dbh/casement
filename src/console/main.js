@@ -7,7 +7,9 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const paths = require('../lib/paths');
 const store = require('../lib/store');
+const desktop = require('../lib/desktop');
 const legacy = require('../lib/legacy');
+const messaging = require('../lib/messaging');
 const runtime = require('../lib/runtime');
 const { readLogins } = require('../lib/csv');
 const { sameAccount } = require('../lib/domains');
@@ -88,8 +90,10 @@ function describeApp(definition) {
   return {
     ...definition,
     icon: iconUrl(files.icon),
+    alwaysOn: messaging.staysAwake(definition),
+    messaging: messaging.isMessaging(definition),
     location: files.dir,
-    launcher: path.join(paths.desktopEntries, definition.desktopFile),
+    launcher: desktop.launcherOf(definition),
   };
 }
 

@@ -1,0 +1,128 @@
+# Builds the installers, installs and runs each one on its own system and chip,
+# and publishes them when a version tag is pushed.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.latest.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm test
+      - id: latest
+        run: echo "version=$(npm view electron version)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: engine
+    strategy:
+      matrix:
+        system: [linux, windows, mac]
+        arch: [x64, arm64]
+    runs-on: ${{ matrix.system == 'mac' && 'macos-15' || matrix.system == 'linux' && matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.system == 'windows'
+        run: sudo apt-get update -qq && sudo apt-get install -yqq nsis
+      - run: bash packaging/build.sh ${{ matrix.system }} ${{ matrix.arch }} ${{ needs.engine.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.system }}-${{ matrix.arch }}
+          path: build/dist/*
+          compression-level: 0
+          if-no-files-found: error
+
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, arch: x64, machine: ubuntu-24.04 }
+          - { system: linux, arch: arm64, machine: ubuntu-24.04-arm }
+          - { system: windows, arch: x64, machine: windows-2025 }
+          - { system: windows, arch: arm64, machine: windows-11-arm }
+          - { system: mac, arch: x64, machine: macos-15-intel }
+          - { system: mac, arch: arm64, machine: macos-15 }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    env:
+      E2E_OUT: ${{ github.workspace }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v8
+        with: { name: 'installer-${{ matrix.system }}-${{ matrix.arch }}' }
+
+      - name: Install and try (Linux)
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq xvfb dbus-x11
+          sh Casement-*.run
+          # The step the installer asks for on Ubuntu 23.10 and later.
+          sudo cp ~/.local/share/casement/app/data/casement.apparmor /etc/apparmor.d/casement
+          sudo apparmor_parser -r /etc/apparmor.d/casement
+          xvfb-run -a -s '-screen 0 1400x1000x24' dbus-run-session -- node test/smoke.js
+          ~/.local/bin/casement uninstall
+          test ! -e ~/.local/share/casement/runtimes
+
+      - name: Install and try (Windows)
+        if: matrix.system == 'windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item Casement-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "The installer ended with code $($p.ExitCode)" }
+          node test/smoke.js
+          if ($LASTEXITCODE -ne 0) { throw 'The check failed' }
+          Start-Sleep 2
+          Start-Process "$env:LOCALAPPDATA\casement\uninstall.exe" -ArgumentList '/S', "_?=$env:LOCALAPPDATA\casement" -Wait
+          if (Test-Path "$env:LOCALAPPDATA\casement\runtimes") { throw 'The uninstaller left the engine behind' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\casement\apps")) { throw 'The uninstaller deleted login data' }
+
+      - name: Install and try (macOS)
+        if: matrix.system == 'mac'
+        run: |
+          hdiutil attach -quiet -mountpoint "$RUNNER_TEMP/disk" Casement-*.dmg
+          CASEMENT_UNATTENDED=1 "$RUNNER_TEMP/disk/Install Casement.app/Contents/MacOS/install"
+          hdiutil detach -quiet "$RUNNER_TEMP/disk"
+          codesign --verify --deep "$HOME/Library/Application Support/casement/current/Electron.app"
+          node test/smoke.js
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-${{ matrix.system }}-${{ matrix.arch }}
+          path: console-*.png
+          if-no-files-found: ignore
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [engine, try]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'installer-*', path: dist, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum Casement-* > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Casement ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md

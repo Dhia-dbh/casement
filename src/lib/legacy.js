@@ -7,6 +7,7 @@ const paths = require('./paths');
 const { readJson, writeJson, diskUsage, freeSpace } = require('./files');
 const processes = require('./processes');
 const store = require('./store');
+const { LINUX } = require('./platform');
 
 // Caches and leftovers. Everything else (local storage, databases) is login data.
 // Cookies are carried over separately, see readCookies.
@@ -55,6 +56,7 @@ function describe(dir, launcher) {
 
 // nativefier apps that have a launcher, plus other builds in the same folders.
 function find() {
+  if (!LINUX) return [];
   const byDir = new Map();
   for (const launcher of launchers()) {
     if (fs.existsSync(path.join(launcher.dir, 'resources/app/nativefier.json'))) byDir.set(launcher.dir, launcher);
@@ -75,6 +77,7 @@ function find() {
 }
 
 function running() {
+  if (!LINUX) return new Map();
   const dirs = new Set(find().map((l) => l.dir));
   return processes.find((program) => (dirs.has(path.dirname(program)) ? path.dirname(program) : null));
 }

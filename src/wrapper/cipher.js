@@ -6,6 +6,8 @@ const { safeStorage } = require('electron');
 // Encryption with a key from the system keyring. Never falls back to Chromium's
 // fixed built-in key, which would leave passwords readable by anyone.
 function ready() {
+  // Windows and macOS always use their own store: DPAPI and the Keychain.
+  if (process.platform !== 'linux') return safeStorage.isEncryptionAvailable();
   return safeStorage.getSelectedStorageBackend() !== 'basic_text' && safeStorage.isEncryptionAvailable();
 }
 

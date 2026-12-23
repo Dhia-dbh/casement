@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = {
   background: false,
   autostart: false,
   staySignedIn: true,
-  sleep: false,
+  alwaysOn: 'auto', // 'auto' follows the list of messaging apps
   userAgent: '',
   customCss: '',
 };
@@ -90,6 +90,7 @@ function cleanSettings(input) {
     if (!(key in DEFAULT_SETTINGS)) continue;
     if (key === 'extraDomains') out[key] = [...new Set(value.map(cleanDomain).filter(Boolean))];
     else if (key === 'zoom') out[key] = Math.min(3, Math.max(0.3, Number(value) || 1));
+    else if (key === 'alwaysOn') out[key] = ['on', 'off'].includes(value) ? value : 'auto';
     else if (key === 'category') out[key] = CATEGORIES.includes(value) ? value : 'Other';
     else if (typeof DEFAULT_SETTINGS[key] === 'boolean') out[key] = Boolean(value);
     else out[key] = String(value).slice(0, 100000);

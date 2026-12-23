@@ -132,9 +132,10 @@ async function poll() {
   activity = await call('activity').catch(() => activity);
   if (activity.runtime.current !== before) measure();
   engineNote();
+  reportUpdate();
   onActivity();
   clearTimeout(timer);
-  timer = setTimeout(poll, 3000);
+  timer = setTimeout(poll, updating ? 700 : 3000);
 }
 document.addEventListener('visibilitychange', () => { if (data) poll(); });
 
@@ -196,7 +197,7 @@ function appsView() {
       ? h('div', { class: 'table' }, h('table', {},
         h('thead', {}, h('tr', {},
           h('th', {}, 'App'), h('th', {}, 'Status'), h('th', { class: 'num' }, 'Memory'), h('th', { class: 'num' }, 'Processor'), h('th', { class: 'num' }, 'Storage'),
-          h('th', { class: 'optional' }, 'Created'), h('th', { class: 'optional' }, 'Last opened'), h('th', {}, h('span', { hidden: true }, 'Actions')))),
+          h('th', { class: 'optional' }, 'Last opened'), h('th', { title: 'Apps that are not always on go to sleep after 5 minutes out of sight' }, 'Always on'), h('th', { 'aria-label': 'Actions' }))),
         h('tbody', {}, rows.map((r) => r.el))))
       : h('div', { class: 'empty' },
         h('h2', {}, 'Turn a website into an app'),
@@ -211,19 +212,21 @@ function appRow(app) {
   const storage = h('td', { class: 'num' });
   const cpu = h('td', { class: 'num' });
   const opened = h('td', { class: 'optional' });
-  const action = h('td');
+  const action = h('span');
+  const update = updateButton(app);
   const open = (event) => {
     event.preventDefault();
     go('app', app.id);
   };
-  const el = h('tr', { class: 'link', onclick: (event) => { if (!event.target.closest('button')) open(event); } },
+  const el = h('tr', { class: 'link', onclick: (event) => { if (!event.target.closest('button, label')) open(event); } },
     h('td', {}, h('div', { class: 'name' }, picture(app.icon),
       h('div', {}, h('a', { href: '#', onclick: open }, app.name), h('small', {}, host(app.url))))),
     status, memory, cpu, storage,
-    h('td', { class: 'optional' }, when(app.createdAt)), opened, action);
+    opened, h('td', {}, alwaysOnSwitch(app)), h('td', {}, h('div', { class: 'actions' }, update.el, action)));
   let shown;
   const refresh = () => {
     const p = activity.running[app.id];
+    update.refresh();
     memory.textContent = p ? bytes(p.memory) : '–';
     storage.textContent = bytes(sizes?.apps[app.id]?.total);
     cpu.textContent = p ? percent(p.cpu) : '–';
@@ -239,6 +242,53 @@ function appRow(app) {
     action.replaceChildren(h('button', { onclick: act(() => call('open', app.id)) }, p ? 'Show' : 'Open'));
   };
   return { el, refresh };
+}
+
+// All apps share one engine, so updating from one app brings the others along.
+let updating = null; // the app whose button was pressed
+function updateButton(app) {
+  const el = h('button', { class: 'plain update', 'data-tip': 'Update', 'aria-label': `Update ${app.name}`, onclick: act(async () => {
+    if (outdated()) return offerRestart(app);
+    updating = app;
+    await call('checkForUpdate');
+    refresh();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await poll();
+  }) }, icon('engine'));
+  const refresh = () => {
+    const busy = Boolean(activity.runtime.phase) || updating?.id === app.id;
+    el.classList.toggle('ready', outdated());
+    el.classList.toggle('working', updating?.id === app.id);
+    el.setAttribute('aria-disabled', String(busy));
+  };
+  return { el, refresh };
+}
+
+function offerRestart(app) {
+  notice(`${app.name} is updated to Chromium ${activity.runtime.chrome?.split('.')[0]}. Restart to use it. The old version is deleted after 7 days.`, {
+    actions: [h('button', { class: 'primary', onclick: act(() => call('restartAll')) }, 'Restart open apps')],
+  });
+}
+
+function reportUpdate() {
+  if (!updating || activity.runtime.phase) return;
+  const app = updating;
+  updating = null;
+  if (activity.runtime.error) notice(`${app.name} was not updated. ${activity.runtime.error}`, { error: true });
+  else if (outdated()) offerRestart(app);
+  else notice(`${app.name} is up to date.`);
+}
+
+// Changing the switch by hand overrides the list of messaging apps.
+function alwaysOnSwitch(app) {
+  return h('label', { class: 'switch', title: app.messaging ? 'Messaging app: on unless you turn it off' : 'Off: sleeps after 5 minutes out of sight' },
+    h('input', { type: 'checkbox', role: 'switch', checked: app.alwaysOn, 'aria-label': `Keep ${app.name} always on`, onchange: (event) => {
+      const input = event.target;
+      act(async () => {
+        await call('update', app.id, { settings: { alwaysOn: input.checked ? 'on' : 'off' } });
+        data = await call('snapshot');
+      })();
+    } }));
 }
 
 let draftAddress = '';
@@ -515,7 +565,10 @@ function appView() {
           toggle('staySignedIn', 'Stay signed in', 'Keeps logins that the site would normally forget when the app closes'),
           toggle('background', 'Keep running when closed', 'Closing the window hides it. A tray icon brings it back.'),
           toggle('autostart', 'Open when I log in to this computer'),
-          toggle('sleep', 'Sleep while minimised', 'Frees all memory of the page after 5 minutes and loads it again when you return. Not for chat apps: no messages arrive while it sleeps.'),
+          h('div', { class: 'setting' }, h('span', {}, 'Always on', h('small', {}, app.messaging
+            ? 'Recognised as a messaging app, so this starts switched on. If you turn it off, no messages arrive while the app sleeps.'
+            : 'When off, the app goes to sleep after 5 minutes minimised or fully covered, which frees its memory. It loads again when you return.')),
+          alwaysOnSwitch(app)),
           h('label', { class: 'setting tall' }, h('span', {}, 'Other sites that open inside this app',
             h('small', {}, 'One per line. Links anywhere else open in your browser. Add a company login page here if signing in ends up in the browser.')),
           h('textarea', { spellcheck: false, value: app.settings.extraDomains.join('\n'), placeholder: 'login.example.com',

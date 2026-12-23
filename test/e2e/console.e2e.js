@@ -98,6 +98,22 @@ test('imports a CSV, encrypts it, reveals and deletes', async () => {
   await until('the file to go', () => !fs.existsSync(csv));
 });
 
+test('keeps messaging apps on by default, and lets each switch be changed', async () => {
+  await page.eval(`Promise.all([['Ping', 'https://web.telegram.org/'], ['Notes', 'https://notes.example/']].map(([name, url]) => casement.call('create', { name, url })))`);
+  await page.eval('reload()');
+  await page.eval('go("apps")');
+  const on = (name) => page.eval(`document.querySelector('[aria-label="Keep ${name} always on"]').checked`);
+  assert.deepEqual([await on('Ping'), await on('Notes')], [true, false]);
+  await page.clickOn(`document.querySelector('[aria-label="Keep Ping always on"]')`);
+  const saved = () => JSON.parse(fs.readFileSync(path.join(root, 'apps/ping/app.json'), 'utf8')).settings.alwaysOn;
+  await until('the choice to be saved', () => saved() === 'off');
+  const hint = await page.eval(`getComputedStyle(document.querySelector('[aria-label="Update Ping"]'), '::after').content`);
+  assert.equal(hint, '"Update"');
+  await page.screenshot('console-list', 'dark');
+  await page.eval(`Promise.all(['ping', 'notes'].map((id) => casement.call('remove', id)))`);
+  await page.eval('reload()');
+});
+
 test('shows the engine page and removes an app', async () => {
   await page.clickOn('document.querySelector("nav [data-view=engine]")');
   await until('the engine page', async () => (await text()).includes('Update automatically'));
