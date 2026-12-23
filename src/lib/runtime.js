@@ -156,15 +156,30 @@ async function unpack(zip, target) {
   return run(TAR, ['-xf', zip, '-C', target]);
 }
 
-// On Windows, files of a program that just ended can stay locked for a moment.
-async function moveWhenFree(from, to) {
-  for (let attempt = 1; ; attempt++) {
+// Windows refuses to move a folder while any file in it is open, for example during a
+// virus scan. Such files can still be read, so after some tries the engine is copied.
+// Its program goes last: a folder without it does not count as an installed engine.
+async function moveOrCopy(from, to, { tries = 20, pause = 250 } = {}) {
+  for (let attempt = 1; attempt <= tries; attempt++) {
     try {
       return fs.renameSync(from, to);
     } catch (error) {
-      if (!WINDOWS || attempt === 20) throw error;
-      await new Promise((resolve) => { setTimeout(resolve, 250); });
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+      if (attempt < tries) await new Promise((resolve) => { setTimeout(resolve, pause); });
     }
+  }
+  const program = engineIn(from);
+  fs.cpSync(from, to, { recursive: true, verbatimSymlinks: true, filter: (file) => path.resolve(file) !== path.resolve(program) });
+  fs.copyFileSync(program, `${engineIn(to)}.new`);
+  fs.renameSync(`${engineIn(to)}.new`, engineIn(to));
+}
+
+// Files that are still open stay behind, and the next update deletes them.
+function clearDownloads() {
+  for (const name of fs.readdirSync(paths.downloads).filter((n) => n.startsWith('update-'))) {
+    try {
+      fs.rmSync(path.join(paths.downloads, name), { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    } catch { /* still open */ }
   }
 }
 
@@ -174,6 +189,7 @@ async function install(version, onProgress = () => {}) {
   const target = path.join(paths.runtimes, version);
   const file = `electron-v${version}-${process.platform}-${process.arch}.zip`;
   fs.mkdirSync(paths.downloads, { recursive: true });
+  clearDownloads();
   const work = fs.mkdtempSync(path.join(paths.downloads, 'update-'));
   try {
     const expected = await expectedHash(version, file, work);
@@ -190,9 +206,9 @@ async function install(version, onProgress = () => {}) {
     });
     fs.mkdirSync(paths.runtimes, { recursive: true });
     fs.rmSync(target, { recursive: true, force: true });
-    await moveWhenFree(staged, target);
+    await moveOrCopy(staged, target);
   } finally {
-    fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    clearDownloads();
   }
 }
 
@@ -306,4 +322,4 @@ function status() {
   };
 }
 
-module.exports = { compare, currentVersion, installed, install, activate, update, goBack, due, startUpdate, status, busy };
+module.exports = { moveOrCopy, compare, currentVersion, installed, install, activate, update, goBack, due, startUpdate, status, busy };

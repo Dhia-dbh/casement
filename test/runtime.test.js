@@ -106,3 +106,33 @@ test('an interrupted update does not block the next one', async () => {
   assert.equal((await runtime.update()).result, 'current');
   assert.equal(fs.existsSync(paths.updateLock), false);
 });
+
+test('an engine that Windows refuses to move is copied, and its leftovers go later', async (t) => {
+  site.latest = '12.0.0';
+  publish('12.0.0');
+  const rename = fs.renameSync;
+  const remove = fs.rmSync;
+  let refused = 0;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (path.basename(from) !== 'engine') return rename(from, to);
+    refused += 1;
+    throw Object.assign(new Error('locked'), { code: 'EPERM' });
+  });
+  t.mock.method(fs, 'rmSync', (target, options) => {
+    if (path.basename(target).startsWith('update-')) throw Object.assign(new Error('locked'), { code: 'EPERM' });
+    return remove(target, options);
+  });
+  assert.equal((await runtime.update()).result, 'updated');
+  assert.equal(refused, 20);
+  assert.equal(runtime.currentVersion(), '12.0.0');
+  const engine = path.join(paths.runtimes, '12.0.0');
+  assert.match(execFileSync(path.join(engine, 'electron'), { encoding: 'utf8' }), /12\.0\.0/);
+  assert.ok(fs.existsSync(path.join(engine, 'casement-runtime.json')));
+  assert.equal(fs.readdirSync(paths.downloads).length, 1);
+
+  t.mock.restoreAll();
+  site.latest = '13.0.0';
+  publish('13.0.0');
+  assert.equal((await runtime.update()).result, 'updated');
+  assert.deepEqual(fs.readdirSync(paths.downloads), []);
+});

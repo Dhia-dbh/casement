@@ -72,6 +72,18 @@ async function main() {
   assert.ok(fs.existsSync(old), 'the earlier engine is kept');
   step('an engine update installs, and the earlier engine is kept');
 
+  if (WINDOWS) {
+    const { moveOrCopy } = require('../src/lib/runtime');
+    const [from, to] = ['locked', 'moved'].map((name) => path.join(root, 'downloads', name));
+    fs.cpSync(old, from, { recursive: true });
+    const open = fs.openSync(path.join(from, 'resources.pak'));
+    await moveOrCopy(from, to, { tries: 2 });
+    assert.ok(fs.existsSync(from), 'the open file did not stop the move, so this checked nothing');
+    fs.closeSync(open);
+    assert.match(execFileSync(engineIn(to), ['-p', 'process.versions.electron'], { env, encoding: 'utf8' }), /^\d+\./);
+    step('an engine with a file in use is copied instead of moved');
+  }
+
   const again = startConsole();
   const updated = await again.page({ timeout: 60000 });
   await until('the updated console', () => updated.eval('typeof casement === "object" && Boolean(data)'), 20000);

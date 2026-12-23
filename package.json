@@ -1,7 +1,7 @@
 {
   "name": "casement",
   "productName": "Casement",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn websites into Linux desktop apps that share one self-updating browser engine",
   "main": "src/main.js",
   "license": "AGPL-3.0-only",
