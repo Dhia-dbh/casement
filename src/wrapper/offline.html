@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Copyright (C) 2026 Dhia Ben Hamouda. SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>No connection</title>
+<style>
+  :root { color-scheme: light dark; --ink: #16201d; --quiet: #4c5a55; --paper: #f5f7f6; --accent: #1f6b59; --on: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8eeeb; --quiet: #a9b6b1; --paper: #141917; --accent: #7cc4b0; --on: #10201b; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: start; gap: 12px; padding: 32px;
+    background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; text-wrap: balance; }
+  p { margin: 0 0 8px; max-width: 52ch; color: var(--quiet); }
+  a { background: var(--accent); color: var(--on); padding: 9px 16px; border-radius: 7px; text-decoration: none; font-weight: 600; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+<h1 id="title">This page did not load</h1>
+<p>Check your internet connection. The page loads again by itself once you are back online.</p>
+<a id="retry">Try again</a>
+<script src="offline.js"></script>
+</html>

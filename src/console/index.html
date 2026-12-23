@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Copyright (C) 2026 Dhia Ben Hamouda. SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data: 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Casement</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-apps" viewBox="0 0 20 20"><rect x="3" y="3" width="5.5" height="14" rx="1"/><path d="M11.5 4.5 17 3v14l-5.5-1.5z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 20 20"><circle cx="7" cy="13" r="3.5"/><path d="m9.5 10.5 7-7M13.5 6.5l2.5 2.5"/></symbol>
+  <symbol id="i-engine" viewBox="0 0 20 20"><path d="M16 7a6.5 6.5 0 0 0-12-.5M4 13a6.5 6.5 0 0 0 12 .5M4 3v3.5h3.5M16 17v-3.5h-3.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4.5 6.5 10l5.5 5.5"/></symbol>
+  <symbol id="i-site" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c-5 5-5 9 0 14 5-5 5-9 0-14"/></symbol>
+</svg>
+<nav aria-label="Sections">
+  <button data-view="apps"><svg><use href="#i-apps"/></svg>Apps</button>
+  <button data-view="passwords"><svg><use href="#i-key"/></svg>Passwords</button>
+  <button data-view="engine"><svg><use href="#i-engine"/></svg>Browser engine</button>
+  <p id="engine-note" aria-live="polite"></p>
+</nav>
+<main>
+  <div id="notice" role="status" hidden></div>
+  <div id="view" tabindex="-1"></div>
+</main>
+<dialog id="confirm"></dialog>
+<script src="console.js"></script>
+</body>
+</html>

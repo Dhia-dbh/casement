@@ -1,0 +1,17 @@
+Casement
+Copyright (C) 2026 Dhia Ben Hamouda
+https://github.com/Dhia-dbh/casement
+
+Licensed under the GNU Affero General Public License, version 3 only, with the
+additional terms in ADDITIONAL-TERMS.md. There is no warranty.
+
+Casement is an independent program inspired by nativefier
+(https://github.com/nativefier/nativefier, MIT, archived in 2023).
+It contains no nativefier code.
+
+data/public_suffix_list.dat is the Public Suffix List from
+https://publicsuffix.org/, under the Mozilla Public License 2.0
+(https://mozilla.org/MPL/2.0/).
+
+The browser engine is Electron (MIT, https://github.com/electron/electron).
+It is downloaded at install time and is not part of this repository.

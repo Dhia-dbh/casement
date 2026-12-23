@@ -1,0 +1,23 @@
+#!/bin/sh
+# Copyright (C) 2026 Dhia Ben Hamouda
+# SPDX-License-Identifier: AGPL-3.0-only
+# Starts the console, an app, or a command, always on the newest installed engine.
+root=$(dirname "$(dirname "$(readlink -f "$0")")")
+engine=$(readlink -f "$root/current")/electron
+if [ ! -x "$engine" ]; then
+  echo "Casement's browser engine is missing. Run install.sh again." >&2
+  exit 1
+fi
+export CASEMENT_HOME="$root"
+unset ELECTRON_RUN_AS_NODE
+
+case "${1:-}" in
+  '') exec "$engine" "$root/app" ;;
+  run)
+    [ -n "${2:-}" ] || { echo "Usage: casement run <id>" >&2; exit 2; }
+    exec "$engine" "$root/app" "--casement-run=$2" ;;
+  restore) exec "$engine" "$root/app" "--casement-restore=${2:-}" ;;
+  show) exec "$engine" "$root/app" "--casement-show=${2:-}" ;;
+  add) exec "$engine" "$root/app" "--casement-add=${2:-}" ;;
+  *) ELECTRON_RUN_AS_NODE=1 exec "$engine" "$root/app/src/cli.js" "$@" ;;
+esac
