@@ -28,6 +28,7 @@ jobs:
   build:
     needs: engine
     strategy:
+      fail-fast: false
       matrix:
         system: [linux, windows, mac]
         arch: [x64, arm64]

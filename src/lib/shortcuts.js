@@ -143,7 +143,7 @@ function brandEngine(dir) {
     execFileSync('/usr/bin/plutil', ['-replace', key, '-string', value, info]);
   }
   fs.copyFileSync(path.join(paths.code, 'assets/casement.icns'), path.join(bundle, 'Contents/Resources/electron.icns'));
-  execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', bundle], { stdio: 'ignore' });
+  execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', bundle], { stdio: 'pipe' });
 }
 
 module.exports = {
