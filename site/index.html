@@ -4,82 +4,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Casement: your websites, as real apps</title>
-<meta name="description" content="Give any website its own window, icon and login. One browser engine runs them all and updates itself. Free and open source for Windows, Mac and Linux.">
-<meta name="theme-color" content="#1f6b59">
+<title>Casement: quick, find WhatsApp</title>
+<meta name="description" content="Casement turns any website into its own app on your computer, with its own window, icon and login. Free for Windows, Mac and Linux.">
+<meta name="theme-color" content="#c9f04b">
 <link rel="icon" type="image/svg+xml" href="./casement.svg">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-<header class="wall">
+<header class="hero" id="top" data-state="ready">
   <nav aria-label="Main">
-    <a class="brand" href="#top"><img src="./casement.svg" width="30" height="30" alt="">Casement</a>
-    <a href="https://github.com/Dhia-dbh/casement">GitHub</a>
+    <a class="brand" href="#top">Casement</a>
+    <a class="github" href="https://github.com/Dhia-dbh/casement" target="_blank" rel="noopener" aria-label="Casement on GitHub, opens in a new tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><svg class="out" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 12.5l9-9M5.500 3.5h7v7"/></svg></a>
+    <a class="button small" data-download href="https://github.com/Dhia-dbh/casement/releases/latest">Download</a>
   </nav>
-  <div class="hero" id="top">
-    <div>
-      <h1>Your websites, as real apps.</h1>
-      <p class="lead">Give WhatsApp, your mail or any other site its own window, icon and login. One engine runs them all, so your computer stays light.</p>
-      <p class="get"><a class="button" data-download href="https://github.com/Dhia-dbh/casement/releases/latest">Download free</a></p>
-      <p class="terms">No account. No app limit. No ads.</p>
+  <div class="head">
+    <div class="board"><h1>Quick, find WhatsApp</h1><p class="clock"></p></div>
+    <p class="sub" aria-live="polite">It is hiding in these tabs. Hold the dog’s nose to start.</p>
+  </div>
+  <button class="button small start" type="button">Start without the dog</button>
+  <div class="scene">
+    <div class="wall" role="group" aria-label="Browser windows full of tabs"></div>
+    <div class="next"><button class="button" type="button">Now try it with Casement</button></div>
+    <div class="result">
+      <div class="dock"><div class="icons"></div><form novalidate><input type="text" name="site" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="A website to add as an app" placeholder="maps"><span class="drum" aria-hidden="true"></span><button type="submit">Add</button></form></div>
+      <p class="hidden" role="status"></p>
+      <div class="desk"><div class="slot"></div><div class="get">
+        <div class="actions"><a class="button" data-download href="https://github.com/Dhia-dbh/casement/releases/latest"><svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.5L12 16l5.500-5.5M5 20h14"/></svg><span>Download <span data-system>free</span></span></a><button class="again" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.3-5.2M5 4v4.500h4.500"/></svg>Play again</button></div>
+        <p>Free, with no account. For Windows, Mac and Linux.</p>
+      </div><div class="slot"></div></div>
     </div>
-    <div class="stage" data-companion="large"></div>
   </div>
 </header>
 
+<a class="more" href="#why" aria-label="More below"><span>There is more</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.5L12 19l6.500-6.5"/></svg></a>
+
 <main>
-  <section class="engine" data-say="One engine. That is my whole trick.">
-    <h2>Three apps should not mean three browsers.</h2>
-    <p class="lead">Tools like nativefier pack a full browser into every app. Casement runs one and shares it.</p>
-    <div class="switcher" role="group" aria-label="Compare">
-      <button type="button" data-mode="many" aria-pressed="false">nativefier</button>
-      <button type="button" data-mode="one" aria-pressed="true">Casement</button>
+  <section class="cost" id="why">
+    <h2>Same three apps, shorter dog</h2>
+    <p class="lead">Nativefier, an older free tool for this, packs a whole browser into every app. Casement keeps one and shares it.</p>
+    <div class="kennel">
+      <h3>Space on your disk</h3>
+      <div><p>nativefier <b>705 MB</b></p><div data-mb="705"></div><p>Casement <b>276 MB</b></p><div data-mb="276" data-ours></div></div>
+      <h3>Memory for the browser itself</h3>
+      <div><p>nativefier <b>340 MB</b></p><div data-mb="340"></div><p>Casement <b>175 MB</b></p><div data-mb="175" data-ours></div></div>
     </div>
-    <div class="house" data-house="one" aria-hidden="true">
-      <div class="room"><span>WhatsApp</span><i></i></div>
-      <div class="room"><span>Messenger</span><i></i></div>
-      <div class="room"><span>Monkeytype</span><i></i></div>
-      <div class="boiler">browser engine</div>
-    </div>
-    <table>
-      <caption>Three apps open, signed out, measured on Linux in December 2026. Pages use the same memory in both.</caption>
-      <thead><tr><td></td><th scope="col">nativefier 52</th><th scope="col">Casement</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Engine memory</th><td>340 MB</td><td>175 MB</td></tr>
-        <tr><th scope="row">Disk space</th><td>705 MB</td><td>276 MB</td></tr>
-        <tr><th scope="row">Browser engine</th><td>From 2023</td><td>Updates itself</td></tr>
-      </tbody>
-    </table>
+    <p class="fine">Measured on Linux in December 2026, with three apps open and signed out. The websites themselves use the same memory in both.</p>
   </section>
 
-  <section class="does" data-say="I nap when you look away. Chats keep me up.">
-    <h2>Set it up once. Forget it is there.</h2>
-    <div class="pair">
+  <section class="care">
+    <div class="words">
+      <h2>Sit. Stay. Update.</h2>
       <dl>
-        <div><dt>It sleeps when you are away</dt><dd>Apps you have not looked at for 5 minutes hand their memory back, and return when you do.</dd></div>
-        <div><dt>Messages still arrive</dt><dd>WhatsApp, Slack, Discord and other chat apps are recognised and stay on.</dd></div>
-        <div><dt>It keeps itself current</dt><dd>New engine versions are checked and tested before your apps use them. You can go back for 7 days.</dd></div>
-        <div><dt>You stay signed in</dt><dd>Every app has its own login. Import your passwords once and fill them in with a click.</dd></div>
+        <div><dt>It updates itself</dt><dd>The browser inside stays current. If a new version misbehaves, you can go back for 7 days.</dd></div>
+        <div><dt>It naps</dt><dd>Apps you have not looked at for 5 minutes give their memory back. WhatsApp and other chat apps stay awake.</dd></div>
+        <div><dt>It costs nothing</dt><dd>No account, no ads, no limit on apps. The code is open for anyone to read.</dd></div>
       </dl>
-      <figure><img src="../docs/apps.png" width="2240" height="1520" loading="lazy" alt="The Casement console, listing five apps with their memory, storage and an always-on switch"></figure>
     </div>
+    <figure><img src="../docs/apps.png" width="2240" height="1520" loading="lazy" alt="Casement showing five websites as apps, with their memory, storage and an always-on switch"></figure>
   </section>
 
-  <section class="wall last" data-say="Go on. Open me.">
-    <h2>Open the window.</h2>
-    <p class="lead">Free and open source, for good.</p>
-    <p class="get"><a class="button" data-download href="https://github.com/Dhia-dbh/casement/releases/latest">Download free</a></p>
-    <ul class="files" aria-label="All downloads"></ul>
+  <section class="last">
+    <h2>Stop looking for WhatsApp</h2>
+    <a class="button big" data-download href="https://github.com/Dhia-dbh/casement/releases/latest"><svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M6.500 10.5L12 16l5.500-5.5M5 20h14"/></svg><span>Download <span data-system>free</span></span></a>
+    <details class="others"><summary><span class="chip">For Windows, Mac and Linux</span> <b>Change</b></summary><ul class="files" aria-label="All downloads"></ul></details>
+    <p class="fine">Unsigned installer: here is <a href="https://github.com/Dhia-dbh/casement/releases/latest">what to click</a></p>
   </section>
 </main>
 
-<footer class="wall">
-  <p>Made by <a href="https://github.com/Dhia-dbh">Dhia Ben Hamouda</a>. <a href="https://github.com/Dhia-dbh/casement/blob/main/LICENSE">AGPL-3.0</a>, with credit required.</p>
+<footer>
+  <p>Made by <a href="https://github.com/Dhia-dbh">Dhia Ben Hamouda</a>. <a href="https://github.com/Dhia-dbh/casement/blob/main/LICENSE">AGPL-3.0</a>, credit required.</p>
+  <p>Casement is not connected to WhatsApp, Google or the other services shown here.</p>
 </footer>
-<aside class="dock" hidden>
-  <p role="status"></p>
-  <div data-companion="small"></div>
-</aside>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

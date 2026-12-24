@@ -1,58 +1,30 @@
 // Copyright (C) 2026 Dhia Ben Hamouda
 // SPDX-License-Identifier: AGPL-3.0-only
-import '@fontsource-variable/gabarito';
-import '@fontsource-variable/figtree';
-import { Companion } from './companion';
 import { downloads, nameOf, suggested } from './downloads';
+import { Dog, measure } from './dog';
+import { play } from './game';
 
-const all = <T extends Element>(selector: string) => [...document.querySelectorAll<T>(selector)];
-const one = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+play(document.querySelector<HTMLElement>('.hero')!);
+document.querySelectorAll<HTMLElement>('[data-mb]').forEach(measure);
 
-// Downloads
-one('.files').append(...downloads.map((d) => {
-  const item = document.createElement('li');
-  const link = Object.assign(document.createElement('a'), { href: d.url, textContent: d.label });
-  item.append(link);
-  return item;
-}));
-const buttons = all<HTMLAnchorElement>('[data-download]');
-void suggested().then((d) => {
-  if (!d) return;
-  for (const button of buttons) {
-    button.href = d.url;
-    button.textContent = `Download for ${nameOf(d)}`;
-  }
+const last = document.querySelector<HTMLElement>('.last')!, dog = new Dog(last), button = last.querySelector('.button')!;
+button.addEventListener('pointerenter', () => dog.cheer('Yes, that one!'));
+
+const files = document.querySelector('.files')!;
+for (const system of [...new Set(downloads.map((d) => d.system))]) {
+  const mine = downloads.filter((d) => d.system === system), item = document.createElement('li'), name = document.createElement('b');
+  name.textContent = nameOf(mine[0]); item.append(name);
+  for (const d of mine) { const a = document.createElement('a'); a.href = d.url; a.textContent = d.label.replace(/^\w+(, | on )/, ''); a.ariaLabel = d.label; item.append(a); }
+  files.append(item);
+}
+
+const others = document.querySelector<HTMLDetailsElement>('.others')!;
+suggested().then((mine) => {
+  if (!mine) { others.open = true; return; }
+  document.querySelector('.chip')!.textContent = `For ${mine.label}`;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download]')) { a.href = mine.url; const word = a.querySelector('[data-system]'); if (word) word.textContent = `for ${nameOf(mine)}`; }
 });
 
-// Companions: a large one in the hero, and a small one that comes along while you scroll.
-const large = new Companion(one('[data-companion=large]'));
-const small = new Companion(one('[data-companion=small]'));
-for (const button of buttons) {
-  for (const name of ['pointerenter', 'focus']) button.addEventListener(name, () => { large.wave(); small.wave(); });
-}
-
-const dock = one<HTMLElement>('.dock');
-const bubble = one<HTMLElement>('.dock p');
-new IntersectionObserver(([entry]) => { dock.hidden = entry.isIntersecting; }).observe(large.el);
-let hush = 0;
-const sections = new IntersectionObserver((entries) => {
-  for (const { isIntersecting, target } of entries) {
-    const line = (target as HTMLElement).dataset.say!;
-    if (!isIntersecting || bubble.textContent === line) continue;
-    bubble.textContent = line;
-    bubble.classList.remove('quiet');
-    clearTimeout(hush);
-    hush = window.setTimeout(() => bubble.classList.add('quiet'), 4500);
-    small.wave();
-  }
-}, { rootMargin: '-45% 0px -45% 0px' });
-for (const section of all('[data-say]')) sections.observe(section);
-
-// One engine or three
-const house = one<HTMLElement>('.house');
-for (const button of all<HTMLButtonElement>('[data-mode]')) {
-  button.addEventListener('click', () => {
-    house.dataset.house = button.dataset.mode;
-    for (const other of all('[data-mode]')) other.setAttribute('aria-pressed', String(other === button));
-  });
-}
+// The arrow at the bottom leaves once somebody scrolls.
+const more = document.querySelector<HTMLElement>('.more')!, scrolled = () => more.classList.toggle('gone', scrollY > 60);
+addEventListener('scroll', scrolled, { passive: true }); scrolled();

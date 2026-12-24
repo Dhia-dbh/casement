@@ -2,7 +2,7 @@
 
 Turn websites into desktop apps for Linux, Windows and macOS, and manage all of them from one console. Free, open source, and without limits on how many apps you make.
 
-**[Download](https://github.com/Dhia-dbh/casement/releases/latest)**
+**[Website](https://casement-app.vercel.app)** | **[Download](https://github.com/Dhia-dbh/casement/releases/latest)**
 
 ![The console, listing five website apps with their status, memory, processor use and storage](docs/apps.png)
 

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Dhia Ben Hamouda
 // SPDX-License-Identifier: AGPL-3.0-only
 import { version } from '../../package.json';
+import { clues, computer } from './chip';
 
 export interface Download { system: string; chip: string; label: string; url: string }
 
@@ -20,15 +21,8 @@ export const downloads = [
 const names: Record<string, string> = { windows: 'Windows', mac: 'Mac', linux: 'Linux' };
 export const nameOf = (d: Download) => names[d.system];
 
-interface Hints { getHighEntropyValues(hints: string[]): Promise<{ architecture?: string }> }
-
-// Phones get no suggestion. Browsers do not reveal the chip of a Mac reliably, so newer ones are assumed.
+/** The installer for this computer. Phones get no suggestion. */
 export async function suggested(): Promise<Download | undefined> {
-  const agent = navigator.userAgent;
-  if (/Android|iPhone|iPad|Mobile/.test(agent)) return undefined;
-  const system = /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : /Linux|X11/.test(agent) ? 'linux' : '';
-  const hints = (navigator as Navigator & { userAgentData?: Hints }).userAgentData;
-  const told = await hints?.getHighEntropyValues(['architecture']).catch(() => undefined);
-  const arm = told?.architecture ? told.architecture === 'arm' : system === 'mac' || /aarch64|ARM64/i.test(agent);
-  return downloads.find((d) => d.system === system && d.chip === (arm ? 'arm64' : 'x64'));
+  const mine = computer(await clues());
+  return mine && downloads.find((d) => d.system === mine.system && d.chip === mine.chip);
 }
