@@ -24,6 +24,13 @@ Pick the file for your computer from the [latest release](https://github.com/Dhi
 | macOS | `mac-x64.dmg` | `mac-arm64.dmg` (Apple chips) |
 | Linux | `linux-x64.run` | `linux-arm64.run` |
 
+On a Mac you can use [Homebrew](https://brew.sh) instead:
+
+```sh
+brew tap dhia-dbh/casement https://github.com/Dhia-dbh/casement
+brew install --cask dhia-dbh/casement/casement
+```
+
 The files are not signed with a paid certificate, so your system asks before the first start:
 
 - **Windows:** choose *More info*, then *Run anyway*.
