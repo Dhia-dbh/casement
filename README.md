@@ -4,6 +4,8 @@ Turn websites into desktop apps for Linux, Windows and macOS, and manage all of 
 
 **[Website](https://casement-app.vercel.app)** | **[Download](https://github.com/Dhia-dbh/casement/releases/latest)**
 
+![Adding Excalidraw as an app, drawing in its own window, then four apps running on one shared engine](docs/demo.gif)
+
 ![The console, listing five website apps with their status, memory, processor use and storage](docs/apps.png)
 
 Casement does the same job as [nativefier](https://github.com/nativefier/nativefier), which was archived in 2023. It is a new program, not a fork, because of one design difference:
