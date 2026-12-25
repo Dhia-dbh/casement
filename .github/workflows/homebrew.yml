@@ -1,0 +1,43 @@
+# Installs, runs and removes Casement through its Homebrew cask, on both kinds of Mac.
+name: Homebrew
+on:
+  push:
+    branches: [main]
+    paths: [Casks/**, .github/workflows/homebrew.yml]
+  pull_request:
+    paths: [Casks/**, .github/workflows/homebrew.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    env:
+      E2E_OUT: ${{ github.workspace }}
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Install
+        run: |
+          git switch -c cask-check
+          brew tap dhia-dbh/casement "$GITHUB_WORKSPACE"
+          brew style dhia-dbh/casement/casement
+          brew install --cask dhia-dbh/casement/casement
+      - name: Try
+        run: node test/smoke.js
+      - name: Uninstall, keeping login data
+        run: |
+          support="$HOME/Library/Application Support/casement"
+          brew uninstall --cask casement
+          test ! -e "$support/runtimes"
+          test ! -e "$HOME/Applications/Casement.app"
+          test -d "$support/apps"
