@@ -108,7 +108,7 @@ tbody tr.link:hover { background: var(--soft); }
 .name img, .name .blank { width: 32px; height: 32px; border-radius: 7px; flex: none; }
 .blank { display: grid; place-items: center; background: var(--soft); color: var(--accent); }
 .name > div { min-width: 0; }
-.name a, .name strong { display: block; font-weight: 600; color: inherit; text-decoration: none; }
+.name a, .name strong { display: block; font-weight: 600; color: inherit; text-decoration: none; white-space: normal; overflow-wrap: anywhere; max-width: 260px; }
 .name small { display: block; font-size: 13px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .on { color: var(--accent); font-weight: 600; }
 .expand { white-space: normal; text-align: left !important; background: var(--raised); padding: 14px 16px !important; }
