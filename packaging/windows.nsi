@@ -56,6 +56,8 @@ Section
   WriteRegStr HKCU "${UNINSTALL_KEY}" DisplayIcon "$INSTDIR\app\assets\casement.ico"
   WriteRegStr HKCU "${UNINSTALL_KEY}" URLInfoAbout "https://github.com/Dhia-dbh/casement"
   WriteRegStr HKCU "${UNINSTALL_KEY}" UninstallString '"$INSTDIR\uninstall.exe"'
+  ; winget and other package managers run this one, and wait for no window.
+  WriteRegStr HKCU "${UNINSTALL_KEY}" QuietUninstallString '"$INSTDIR\uninstall.exe" /S'
 SectionEnd
 
 ; Apps, their logins and saved passwords stay, as on Linux.
