@@ -92,7 +92,9 @@ jobs:
           node test/smoke.js
           if ($LASTEXITCODE -ne 0) { throw 'The check failed' }
           Start-Sleep 2
-          Start-Process "$env:LOCALAPPDATA\casement\uninstall.exe" -ArgumentList '/S', "_?=$env:LOCALAPPDATA\casement" -Wait
+          # the command winget runs; it returns before the uninstaller, which first copies itself out of the folder
+          cmd /c (Get-ItemPropertyValue HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Casement QuietUninstallString)
+          foreach ($i in 1..60) { if (Test-Path "$env:LOCALAPPDATA\casement\uninstall.exe") { Start-Sleep 1 } }
           if (Test-Path "$env:LOCALAPPDATA\casement\runtimes") { throw 'The uninstaller left the engine behind' }
           if (-not (Test-Path "$env:LOCALAPPDATA\casement\apps")) { throw 'The uninstaller deleted login data' }
 
